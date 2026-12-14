@@ -47,23 +47,40 @@ hl.window_rule({
     float = true,
 })
 
--- Keep Kitty text 100% crisp (Kitty handles its own 0.72 frosted background)
-hl.window_rule({
-    name    = "kitty-crisp-text",
-    match   = { class = "^kitty$" },
-    opacity = "1.0 0.94",
-})
+local function is_dark_frost_mode()
+    local f = io.open((os.getenv("HOME") or "") .. "/.cache/quickshell_theme", "r")
+    if not f then return true end
+    local content = (f:read("*a") or ""):gsub("%s+", "")
+    f:close()
+    return content ~= "neobrutalism-light"
+end
 
--- Deeper dark frost for Dolphin file manager
-hl.window_rule({
-    name    = "frosted-dolphin",
-    match   = { class = "^org\\.kde\\.dolphin$" },
-    opacity = "0.72 0.66",
-})
+if is_dark_frost_mode() then
+    -- Keep Kitty text 100% crisp (Kitty handles its own 0.72 frosted background)
+    hl.window_rule({
+        name    = "kitty-crisp-text",
+        match   = { class = "^kitty$" },
+        opacity = "1.0 0.94",
+    })
+
+    -- Deeper dark frost for Dolphin file manager
+    hl.window_rule({
+        name    = "frosted-dolphin",
+        match   = { class = "^org\\.kde\\.dolphin$" },
+        opacity = "0.72 0.66",
+    })
+end
 
 -- Fill corners completely in fullscreen while keeping frosted glass active
 hl.window_rule({
     name     = "fullscreen-corners",
     match    = { fullscreen = true },
     rounding = 0,
+})
+
+-- Hide all notches (custom-notch, calendar-notch, power-notch) from OBS / screen sharing
+_G.noScreenshareNotchesRule = hl.layer_rule({
+    name            = "no-screenshare-notches",
+    match           = { namespace = "^(quickshell:custom-notch|calendar-notch|quickshell:power-notch)$" },
+    no_screen_share = true,
 })

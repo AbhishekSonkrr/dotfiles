@@ -1,0 +1,14 @@
+[Unit]
+Description=Ly display manager compatibility for supergfxd
+After=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/systemctl start ly@tty1.service
+ExecStop=/usr/bin/systemctl stop ly@tty1.service
+TimeoutStartSec=30
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

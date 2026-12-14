@@ -9,7 +9,6 @@ local function load_section(name)
 	package.loaded[mod] = nil
 	return require(mod)
 end
-
 load_section("monitors")
 load_section("programs")
 load_section("autostart")

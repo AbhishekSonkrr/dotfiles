@@ -3,7 +3,7 @@ import QtQuick
 Text {
     property string glyph: ""
     property real size: 16
-    property bool filled: false
+    property bool filled: true
 
     text: glyph
     font.family: "Material Symbols Rounded"

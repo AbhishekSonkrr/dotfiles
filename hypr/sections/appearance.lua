@@ -2,21 +2,51 @@
 ---- LOOK AND FEEL ----
 -----------------------
 
+-- Read active theme from ~/.cache/quickshell_theme ("dark-frost" | "neobrutalism-light")
+local function read_theme_mode()
+    local path = (os.getenv("HOME") or "") .. "/.cache/quickshell_theme"
+    local f = io.open(path, "r")
+    if not f then return "dark-frost" end
+    local content = (f:read("*a") or ""):gsub("%s+", "")
+    f:close()
+    if content == "neobrutalism-light" then
+        return content
+    end
+    return "dark-frost"
+end
+
+local function read_palette_hex(key, fallback)
+    local path = (os.getenv("HOME") or "") .. "/.cache/quickshell_palette.json"
+    local f = io.open(path, "r")
+    if not f then return fallback end
+    local content = f:read("*a") or ""
+    f:close()
+    local hex = content:match('"' .. key .. '"%s*:%s*"#(%x%x%x%x%x%x)"')
+    return hex or fallback
+end
+
+local theme_mode   = read_theme_mode()
+local is_neo_light = (theme_mode == "neobrutalism-light")
+local is_neo       = is_neo_light
+
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
-        gaps_in  = 1,
-        gaps_out = 5,
+        gaps_in  = is_neo and 5 or 1,
+        gaps_out = is_neo and 10 or 5,
 
-        border_size = 0,
+        border_size = is_neo_light and 3 or 2,
 
-        col = {
+        col = is_neo_light and {
+            active_border   = "rgba(000000ff)",
+            inactive_border = "rgba(00000066)",
+        } or {
             active_border   = { colors = {"rgba(74c69dee)", "rgba(2d6a4fee)"}, angle = 45 },
             inactive_border = "rgba(1a241faa)",
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
-        resize_on_border = false,
+        resize_on_border = true,
 
         -- Please see https://wiki.hypr.land/configuring/extra/tearing/ before you turn this on
         allow_tearing = false,
@@ -25,14 +55,21 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
+        rounding       = is_neo and 0 or 10,
         rounding_power = 2,
 
-        -- Frosted glass opacity across all apps (with Hyprland blur)
-        active_opacity   = 0.88,
-        inactive_opacity = 0.82,
+        -- Opaque paper for Neobrutalism, frosted glass for Dark Frost
+        active_opacity   = is_neo and 1.0 or 0.88,
+        inactive_opacity = is_neo and 1.0 or 0.82,
 
-        shadow = {
+        shadow = is_neo_light and {
+            enabled      = true,
+            range        = 0,
+            render_power = 1,
+            sharp        = true,
+            offset       = { 5, 5 },
+            color        = 0xff000000,
+        } or {
             enabled      = true,
             range        = 12,
             render_power = 3,
@@ -40,10 +77,12 @@ hl.config({
         },
 
         blur = {
-            enabled  = true,
-            size     = 6,
-            passes   = 3,
-            vibrancy = 0.28,
+            enabled           = not is_neo,
+            size              = 6,
+            passes            = 3,
+            vibrancy          = 0.28,
+            popups            = true,
+            popups_ignorealpha = 0.2,
         },
     },
 
@@ -60,17 +99,19 @@ hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 hl.curve("fluidOut",       { type = "bezier", points = { {0.16, 1},    {0.3, 1}     } })
 hl.curve("fluidInOut",     { type = "bezier", points = { {0.22, 1},    {0.36, 1}    } })
+hl.curve("fluidPop",       { type = "bezier", points = { {0.05, 0.9},  {0.1, 1.03}  } })
+hl.curve("smooth",         { type = "bezier", points = { {0.4, 0.0},   {0.2, 1.0}   } })
 
 -- Smooth critically-damped spring
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 260, damping = 26 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.0,  bezier = "fluidOut" })
-hl.animation({ leaf = "windows",       enabled = true,  speed = 4.6,  bezier = "fluidInOut" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 3.8,  bezier = "fluidOut",     style = "popin 82%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.6,  bezier = "fluidOut",     style = "popin 84%" })
-hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 3.2,  bezier = "fluidOut" })
-hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 2.6,  bezier = "fluidOut" })
+hl.animation({ leaf = "windows",       enabled = true,  speed = 4.2,  bezier = "fluidOut" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.0,  bezier = "fluidPop",     style = "popin 78%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 3.4,  bezier = "fluidOut",     style = "popin 76%" })
+hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 3.8,  bezier = "fluidOut" })
+hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 3.0,  bezier = "fluidOut" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.2,  bezier = "fluidOut" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.8,  bezier = "fluidOut" })
 hl.animation({ leaf = "layersIn",      enabled = true,  speed = 3.6,  bezier = "fluidOut",     style = "fade" })
