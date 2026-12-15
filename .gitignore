@@ -1,0 +1,22 @@
+# OS / File manager metadata
+.directory
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Temp / backups / logs
+*.tmp
+*.bak
+*.swp
+*.log
+*~
+
+# Secrets
+.env
+.env.*
+*auth*.json
+*token*.json
+*credentials*.json
