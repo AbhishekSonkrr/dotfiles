@@ -3963,15 +3963,24 @@ Scope {
     IpcHandler {
         target: "customNotch"
         function toggle(): void {
-            if (win.launcherOpen || win.clipboardOpen || win.pinnedOpen) {
+            if (win.launcherOpen || win.clipboardOpen || win.pinnedOpen || win.hoverOpen) {
                 win.closeLauncher();
             } else {
                 win.pinnedOpen = true;
                 win.switchTab("home");
             }
         }
+        function close(): void { win.closeLauncher(); }
         function launcher(): void { win.openLauncher(); }
         function clipboard(): void { win.openClipboard(); }
+        function tab(name: string): void {
+            if (!name) return;
+            win.launcherOpen = false;
+            win.clipboardOpen = false;
+            if (name === "calendar") win.jumpCalToday();
+            win.pinnedOpen = true;
+            win.switchTab(name);
+        }
         function media(): void {
             if (win.pinnedOpen && scope.state.activeTab === "media") {
                 win.closeLauncher();
