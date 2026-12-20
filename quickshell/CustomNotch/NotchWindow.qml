@@ -1068,11 +1068,8 @@ Scope {
                                         color: win.accentColor
                                     }
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.switchTab("media")
-                                    }
+                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: win.switchTab("media") }
                                 }
 
                                 ColumnLayout {
@@ -1101,11 +1098,8 @@ Scope {
                                         Layout.fillWidth: true
                                     }
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.switchTab("media")
-                                    }
+                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: win.switchTab("media") }
                                 }
 
                                 RowLayout {
