@@ -7,9 +7,11 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Dotfiles.CustomNotchLogic 1.0 as CppLogic
 
 QtObject {
     id: state
+    readonly property var dataLogic: CppLogic.CustomNotchDataLogic
 
     // Persisted user preferences
     property string fullscreenMode: "reveal" // "reveal" | "hide" | "visible"
@@ -39,33 +41,18 @@ QtObject {
 
     readonly property var allApps: {
         const raw = [...(DesktopEntries.applications?.values ?? [])];
-        const list = raw.filter(a => a && !a.noDisplay && (a.name || "") !== "");
-        list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-        return list;
+        return raw.filter(a => a).map(a => ({
+            entry: a,
+            noDisplay: a.noDisplay,
+            name: a.name || "",
+            genericName: a.genericName || "",
+            comment: a.comment || "",
+            id: a.id || "",
+            keywords: Array.isArray(a.keywords) ? a.keywords.join(" ") : ""
+        }));
     }
 
-    readonly property var filteredApps: {
-        const q = (appQuery || "").trim().toLowerCase();
-        if (!q) return allApps;
-
-        const prefixMatches = [];
-        const otherMatches = [];
-        for (let i = 0; i < allApps.length; i++) {
-            const a = allApps[i];
-            const name = (a.name || "").toLowerCase();
-            const generic = (a.genericName || "").toLowerCase();
-            const comment = (a.comment || "").toLowerCase();
-            const id = (a.id || "").toLowerCase();
-            const keywords = Array.isArray(a.keywords) ? a.keywords.join(" ").toLowerCase() : "";
-
-            if (name.startsWith(q)) {
-                prefixMatches.push(a);
-            } else if (name.includes(q) || generic.includes(q) || comment.includes(q) || id.includes(q) || keywords.includes(q)) {
-                otherMatches.push(a);
-            }
-        }
-        return prefixMatches.concat(otherMatches);
-    }
+    readonly property var filteredApps: dataLogic.filterApps(allApps, appQuery)
 
     onAppQueryChanged: appSelectedIndex = 0
 
@@ -1093,14 +1080,8 @@ QtObject {
     function rebuildCalendarIndex(list) {
         const idx = {};
         const arr = Array.isArray(list) ? list : [];
-        for (let i = 0; i < arr.length; i++) {
-            const ev = arr[i];
-            if (!ev || !ev.date) continue;
-            if (!idx[ev.date]) idx[ev.date] = [];
-            idx[ev.date].push(ev);
-        }
         calendarEvents = arr;
-        eventsByDate = idx;
+        eventsByDate = dataLogic.indexCalendarEvents(arr);
     }
 
     function eventsForDate(dateKey) {
@@ -1277,27 +1258,10 @@ QtObject {
         clipboardFile.setText(JSON.stringify(clipboardHistory) + "\n");
     }
 
-    function sortAndCapClipboard(list) {
-        const pinned = list.filter(i => i.pinned);
-        const unpinned = list.filter(i => !i.pinned);
-        return pinned.concat(unpinned).slice(0, 40);
-    }
-
     function recordClipboard(txt) {
         if (!txt || txt.trim() === "") return;
         const nowStr = Qt.formatTime(new Date(), "h:mm AP");
-        let wasPinned = false;
-        const rest = [];
-        for (let i = 0; i < clipboardHistory.length; i++) {
-            const it = clipboardHistory[i];
-            if (it.text === txt) {
-                wasPinned = it.pinned === true;
-            } else {
-                rest.push(it);
-            }
-        }
-        const entry = { text: txt, timeStr: nowStr, pinned: wasPinned };
-        clipboardHistory = sortAndCapClipboard([entry].concat(rest));
+        clipboardHistory = dataLogic.recordClipboard(clipboardHistory, txt, nowStr);
         saveClipboard();
     }
 
@@ -1308,26 +1272,17 @@ QtObject {
     }
 
     function togglePinClipboard(txt) {
-        const next = [];
-        for (let i = 0; i < clipboardHistory.length; i++) {
-            const it = clipboardHistory[i];
-            if (it.text === txt) {
-                next.push({ text: it.text, timeStr: it.timeStr, pinned: !it.pinned });
-            } else {
-                next.push(it);
-            }
-        }
-        clipboardHistory = sortAndCapClipboard(next);
+        clipboardHistory = dataLogic.togglePinnedClipboard(clipboardHistory, txt);
         saveClipboard();
     }
 
     function removeClipboardItem(txt) {
-        clipboardHistory = clipboardHistory.filter(it => it.text !== txt);
+        clipboardHistory = dataLogic.removeClipboardItem(clipboardHistory, txt);
         saveClipboard();
     }
 
     function clearClipboard() {
-        clipboardHistory = clipboardHistory.filter(it => it.pinned === true);
+        clipboardHistory = dataLogic.clearUnpinnedClipboard(clipboardHistory);
         saveClipboard();
     }
 

@@ -7,6 +7,10 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 
+# Qt/QML plugin build output
+quickshell/CustomNotch/cpp/build/
+quickshell/PowerNotch/cpp/build/
+
 # Temp / backups / logs
 *.tmp
 *.bak

@@ -7,6 +7,14 @@
 hl.env("XCURSOR_SIZE", "20")
 hl.env("HYPRCURSOR_SIZE", "20")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
+
+local qmlImportPath = (os.getenv("HOME") or "") .. "/.local/lib/qt6/qml"
+local existingQmlImportPath = os.getenv("QML2_IMPORT_PATH") or ""
+if not existingQmlImportPath:find(qmlImportPath, 1, true) then
+    existingQmlImportPath = qmlImportPath
+        .. (existingQmlImportPath ~= "" and ":" .. existingQmlImportPath or "")
+end
+hl.env("QML2_IMPORT_PATH", existingQmlImportPath)
 -----------------------
 ----- PERMISSIONS -----
 -----------------------

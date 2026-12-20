@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pam
 import Quickshell.Wayland
+import Dotfiles.CustomNotchLogic 1.0 as LockLogic
 
 Scope {
     id: lockScope
@@ -117,10 +118,7 @@ Scope {
                 // Minimal Borderless Lock Notch (top-center pill -> glides & grows continuously to screen center)
                 Rectangle {
                     id: lockNotch
-                    readonly property bool notchExpanded: lockScope.currentPassword.length > 0
-                        || lockScope.authenticating
-                        || lockScope.errorText !== ""
-                        || lockNotchHover.hovered
+                    readonly property bool notchExpanded: lockState.expanded
 
                     property real expandProgress: notchExpanded ? 1.0 : 0.0
                     Behavior on expandProgress { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } }
@@ -141,6 +139,14 @@ Scope {
                     property real shakeX: 0
 
                     HoverHandler { id: lockNotchHover }
+
+                    LockLogic.LockNotchState {
+                        id: lockState
+                        hovered: lockNotchHover.hovered
+                        hasPassword: lockScope.currentPassword.length > 0
+                        authenticating: lockScope.authenticating
+                        errorText: lockScope.errorText
+                    }
 
                     // Minimal idle pill
                     Row {

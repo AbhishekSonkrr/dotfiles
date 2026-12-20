@@ -1,0 +1,13 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        name: "PowerNotchGeometry"
+        prototype: "QObject"
+        exports: ["Dotfiles.PowerNotchLogic/PowerNotchGeometry 1.0"]
+        isSingleton: true
+        exportMetaObjectRevisions: [256]
+        Method { name: "sliceGeometry"; type: "QVariantMap"; Parameter { name: "ringIndex"; type: "int" } Parameter { name: "index"; type: "int" } Parameter { name: "count"; type: "int" } }
+        Method { name: "hitTest"; type: "QVariantMap"; Parameter { name: "mouseX"; type: "qreal" } Parameter { name: "mouseY"; type: "qreal" } Parameter { name: "centerX"; type: "qreal" } Parameter { name: "centerY"; type: "qreal" } Parameter { name: "innerSlices"; type: "QVariantList" } Parameter { name: "outerSlices"; type: "QVariantList" } Parameter { name: "hasActiveCategory"; type: "bool" } }
+    }
+}

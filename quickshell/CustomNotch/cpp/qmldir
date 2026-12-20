@@ -1,0 +1,3 @@
+module Dotfiles.CustomNotchLogic
+plugin customnotchlogicplugin
+typeinfo plugins.qmltypes

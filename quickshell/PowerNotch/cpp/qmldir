@@ -1,0 +1,3 @@
+module Dotfiles.PowerNotchLogic
+plugin powernotchlogicplugin
+typeinfo plugins.qmltypes

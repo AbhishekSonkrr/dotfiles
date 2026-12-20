@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import Dotfiles.PowerNotchLogic 1.0 as PowerLogic
 
 ShellRoot {
     id: root
@@ -754,38 +755,11 @@ ShellRoot {
         }
 
         function sliceGeometry(ringIndex, idx, count) {
-            const rIn = ringIndex === 0 ? 90 : 198;
-            const rOut = ringIndex === 0 ? 190 : 306;
-            const gap = 0.024;
-            const totalSpan = Math.PI / 2;
-            const step = totalSpan / Math.max(1, count);
-            const a0 = Math.PI / 2 + idx * step + gap / 2;
-            const a1 = Math.PI / 2 + (idx + 1) * step - gap / 2;
-            const aMid = (a0 + a1) / 2;
-            const rMid = (rIn + rOut) / 2;
-            return { rIn: rIn, rOut: rOut, a0: a0, a1: a1, aMid: aMid, rMid: rMid };
+            return PowerLogic.PowerNotchGeometry.sliceGeometry(ringIndex, idx, count);
         }
 
         function hitTest(mx, my) {
-            const dx = mx - cx;
-            const dy = my - cy;
-            const r = Math.sqrt(dx * dx + dy * dy);
-            if (r < 86) return { id: "hub", ring: -1 };
-            const a = Math.atan2(dy, dx);
-            if (a < Math.PI / 2 - 0.02 || a > Math.PI + 0.02) return { id: "", ring: -1 };
-            if (r >= 90 && r <= 192) {
-                const count = innerSlices.length;
-                const step = (Math.PI / 2) / count;
-                const idx = Math.max(0, Math.min(count - 1, Math.floor((a - Math.PI / 2) / step)));
-                return { id: innerSlices[idx].id, ring: 0, item: innerSlices[idx] };
-            }
-            if (activeCategory !== "" && outerSlices.length > 0 && r >= 196 && r <= 308) {
-                const count = outerSlices.length;
-                const step = (Math.PI / 2) / count;
-                const idx = Math.max(0, Math.min(count - 1, Math.floor((a - Math.PI / 2) / step)));
-                return { id: outerSlices[idx].id, ring: 1, item: outerSlices[idx] };
-            }
-            return { id: "", ring: -1 };
+            return PowerLogic.PowerNotchGeometry.hitTest(mx, my, cx, cy, innerSlices, outerSlices, activeCategory !== "");
         }
 
         function activateHit(hit) {

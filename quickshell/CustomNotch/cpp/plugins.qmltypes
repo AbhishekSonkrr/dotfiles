@@ -1,0 +1,40 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        name: "LockNotchState"
+        prototype: "QObject"
+        exports: ["Dotfiles.CustomNotchLogic/LockNotchState 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property { name: "hovered"; type: "bool" }
+        Property { name: "hasPassword"; type: "bool" }
+        Property { name: "authenticating"; type: "bool" }
+        Property { name: "errorText"; type: "string" }
+        Property { name: "expanded"; type: "bool"; isReadonly: true }
+    }
+    Component {
+        name: "CustomNotchDataLogic"
+        prototype: "QObject"
+        exports: ["Dotfiles.CustomNotchLogic/CustomNotchDataLogic 1.0"]
+        isSingleton: true
+        exportMetaObjectRevisions: [256]
+        Method { name: "sortAndCapClipboard"; type: "QVariantList"; Parameter { name: "items"; type: "QVariantList" } }
+        Method { name: "recordClipboard"; type: "QVariantList"; Parameter { name: "history"; type: "QVariantList" } Parameter { name: "text"; type: "QString" } Parameter { name: "timeText"; type: "QString" } }
+        Method { name: "togglePinnedClipboard"; type: "QVariantList"; Parameter { name: "history"; type: "QVariantList" } Parameter { name: "text"; type: "QString" } }
+        Method { name: "removeClipboardItem"; type: "QVariantList"; Parameter { name: "history"; type: "QVariantList" } Parameter { name: "text"; type: "QString" } }
+        Method { name: "clearUnpinnedClipboard"; type: "QVariantList"; Parameter { name: "history"; type: "QVariantList" } }
+        Method { name: "filterApps"; type: "QVariantList"; Parameter { name: "records"; type: "QVariantList" } Parameter { name: "query"; type: "QString" } }
+        Method { name: "indexCalendarEvents"; type: "QVariantMap"; Parameter { name: "events"; type: "QVariantList" } }
+        Method { name: "calendarDateKey"; type: "QString"; Parameter { name: "year"; type: "int" } Parameter { name: "monthZeroBased"; type: "int" } Parameter { name: "day"; type: "int" } }
+        Method { name: "calendarMonthLabel"; type: "QString"; Parameter { name: "year"; type: "int" } Parameter { name: "monthZeroBased"; type: "int" } }
+        Method { name: "calendarGridCells"; type: "QVariantList"; Parameter { name: "year"; type: "int" } Parameter { name: "monthZeroBased"; type: "int" } Parameter { name: "todayKey"; type: "QString" } }
+        Method { name: "selectedDayLabel"; type: "QString"; Parameter { name: "dateKey"; type: "QString" } Parameter { name: "todayKey"; type: "QString" } }
+        Method { name: "parseMinutes"; type: "int"; Parameter { name: "time"; type: "QVariant" } }
+        Method { name: "eventEndMinutes"; type: "int"; Parameter { name: "event"; type: "QVariantMap" } Parameter { name: "clampToDay"; type: "bool" } Parameter { name: "minimumDuration"; type: "int" } }
+        Method { name: "formatSeconds"; type: "QString"; Parameter { name: "seconds"; type: "qreal" } }
+        Method { name: "wifiGlyph"; type: "QString"; Parameter { name: "enabled"; type: "bool" } Parameter { name: "hasSsid"; type: "bool" } Parameter { name: "signal"; type: "int" } }
+        Method { name: "formatMinuteTime"; type: "QString"; Parameter { name: "minutes"; type: "int" } }
+        Method { name: "formatDuration"; type: "QString"; Parameter { name: "minutes"; type: "int" } }
+        Method { name: "eventCategoryColor"; type: "QString"; Parameter { name: "summary"; type: "QString" } Parameter { name: "lightTheme"; type: "bool" } }
+    }
+}

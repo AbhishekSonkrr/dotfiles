@@ -120,19 +120,11 @@ Scope {
         }
 
         function parseMinutes(hhmm) {
-            if (!hhmm || typeof hhmm !== "string") return -1;
-            const m = hhmm.match(/^(\d{1,2}):(\d{2})$/);
-            if (!m) return -1;
-            return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+            return scope.state.dataLogic.parseMinutes(hhmm);
         }
 
         function eventEndMinutes(ev, clampToDay, minDur) {
-            const s = parseMinutes(ev?.startTime);
-            if (s < 0) return -1;
-            const rawE = ev?.endTime ? parseMinutes(ev.endTime) : -1;
-            let e = (rawE >= 0) ? (rawE <= s ? rawE + 1440 : rawE) : (s + 45);
-            if (minDur > 0) e = Math.max(s + minDur, e);
-            return clampToDay ? Math.min(1440, e) : e;
+            return scope.state.dataLogic.eventEndMinutes(ev || {}, clampToDay, minDur);
         }
 
         function switchTab(tabKey) {
@@ -235,14 +227,12 @@ Scope {
             onTriggered: clipSearchInput.forceActiveFocus()
         }
 
-        function pad2(n) { return n < 10 ? "0" + n : "" + n; }
-
         function calDateKey(y, m0, d) {
-            return y + "-" + pad2(m0 + 1) + "-" + pad2(d);
+            return scope.state.dataLogic.calendarDateKey(y, m0, d);
         }
 
         function calMonthLabel() {
-            return Qt.formatDate(new Date(calViewYear, calViewMonth, 1), "MMMM yyyy");
+            return scope.state.dataLogic.calendarMonthLabel(calViewYear, calViewMonth);
         }
 
         function shiftCalMonth(delta) {
@@ -262,47 +252,13 @@ Scope {
         }
 
         function calGridCells() {
-            const firstDow = new Date(calViewYear, calViewMonth, 1).getDay();
-            const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
-            const prevDays = new Date(calViewYear, calViewMonth, 0).getDate();
             const todayKey = Qt.formatDate(scope.state.now || new Date(), "yyyy-MM-dd");
-            const cells = [];
-
-            for (let i = 0; i < 42; i++) {
-                let y = calViewYear;
-                let m = calViewMonth;
-                let day = 0;
-                let inMonth = false;
-                if (i < firstDow) {
-                    day = prevDays - firstDow + i + 1;
-                    m -= 1;
-                    if (m < 0) { m = 11; y -= 1; }
-                } else if (i < firstDow + daysInMonth) {
-                    day = i - firstDow + 1;
-                    inMonth = true;
-                } else {
-                    day = i - (firstDow + daysInMonth) + 1;
-                    m += 1;
-                    if (m > 11) { m = 0; y += 1; }
-                }
-                const key = calDateKey(y, m, day);
-                cells.push({
-                    day: day,
-                    key: key,
-                    inMonth: inMonth,
-                    isToday: key === todayKey
-                });
-            }
-            return cells;
+            return scope.state.dataLogic.calendarGridCells(calViewYear, calViewMonth, todayKey);
         }
 
         function formatSelectedDayLabel() {
-            const parts = (calSelectedDate || "").split("-");
-            if (parts.length !== 3) return calSelectedDate;
-            const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
             const todayKey = Qt.formatDate(scope.state.now || new Date(), "yyyy-MM-dd");
-            const base = Qt.formatDate(d, "ddd d MMM");
-            return calSelectedDate === todayKey ? ("Today · " + base) : base;
+            return scope.state.dataLogic.selectedDayLabel(calSelectedDate, todayKey);
         }
 
         Timer {
@@ -367,18 +323,12 @@ Scope {
         }
 
         function formatSec(sec) {
-            const s = Math.max(0, Math.floor(sec || 0));
-            const m = Math.floor(s / 60);
-            const r = s % 60;
-            return m + ":" + (r < 10 ? "0" + r : r);
+            return scope.state.dataLogic.formatSeconds(sec);
         }
 
         function wifiGlyph(sig) {
-            if (!scope.state.wifiEnabled) return "wifi_off";
-            if (!scope.state.wifiSsid) return "wifi_find";
-            if (sig > 70) return "wifi";
-            if (sig > 35) return "wifi_2_bar";
-            return "wifi_1_bar";
+            return scope.state.dataLogic.wifiGlyph(
+                scope.state.wifiEnabled, Boolean(scope.state.wifiSsid), sig);
         }
 
         mask: Region {
@@ -1284,40 +1234,16 @@ Scope {
                         property string hoveredKey: ""
 
                         function eventCategoryColor(ev) {
-                            const s = String(ev?.summary || "").toLowerCase();
-                            const light = win.isNeoLight || win.isNeutralism;
-                            if (/\b(code|coding|dev|work|study|college|project|class|lab|lecture|hw|assignment)\b/.test(s))
-                                return light ? "#93C5FD" : "#60A5FA";
-                            if (/\b(breakfast|lunch|dinner|meal|food|eat|fresh|coffee|tea|snack|break)\b/.test(s))
-                                return light ? "#FCD34D" : "#FBBF24";
-                            if (/\b(gym|workout|walk|run|exercise|yoga|health|sleep|rest)\b/.test(s))
-                                return light ? "#86EFAC" : "#34D399";
-                            if (/\b(meet|meeting|call|sync|interview|exam|quiz|test|deadline)\b/.test(s))
-                                return light ? "#F9A8D4" : "#F472B6";
-                            if (/\b(holiday|trip|travel|party|birthday|celebration|movie|game|music)\b/.test(s))
-                                return light ? "#C4B5FD" : "#A78BFA";
-                            if (/\b(read|book|write|notes|journal|plan|review|task|todo)\b/.test(s))
-                                return light ? "#67E8F9" : "#38BDF8";
-                            const palette = light
-                                ? ["#93C5FD", "#FCD34D", "#86EFAC", "#F9A8D4", "#C4B5FD", "#FDBA74", "#67E8F9", "#BEF264"]
-                                : ["#74C69D", "#60A5FA", "#FBBF24", "#F472B6", "#A78BFA", "#34D399", "#FB923C", "#38BDF8"];
-                            let h = 0;
-                            for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-                            return palette[Math.abs(h) % palette.length];
+                            return scope.state.dataLogic.eventCategoryColor(
+                                String(ev?.summary || ""), win.isNeoLight || win.isNeutralism);
                         }
 
                         function fmtMin(m) {
-                            const h = Math.floor(m / 60);
-                            const mm = m % 60;
-                            return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm;
+                            return scope.state.dataLogic.formatMinuteTime(m);
                         }
 
                         function fmtDur(mins) {
-                            const h = Math.floor(mins / 60);
-                            const m = mins % 60;
-                            if (h > 0 && m > 0) return h + "h " + m + "m";
-                            if (h > 0) return h + "h";
-                            return m + "m";
+                            return scope.state.dataLogic.formatDuration(mins);
                         }
 
                         readonly property var freeGaps: {
