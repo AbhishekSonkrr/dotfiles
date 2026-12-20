@@ -34,6 +34,35 @@ Scope {
             authenticating = false;
             _pendingPassword = "";
             errorText = "PAM failed to start";
+        } else {
+            pamTimeout.restart();
+        }
+    }
+
+    Connections {
+        target: lockScope.state
+        function onLockedChanged() {
+            if (lockScope.state.locked) {
+                pamTimeout.stop();
+                lockScope.authenticating = false;
+                lockScope._pendingPassword = "";
+                lockScope.currentPassword = "";
+                lockScope.errorText = "";
+            }
+        }
+    }
+
+    Timer {
+        id: pamTimeout
+        interval: 10000
+        repeat: false
+        onTriggered: {
+            if (lockScope.authenticating) {
+                pam.abort();
+                lockScope.authenticating = false;
+                lockScope._pendingPassword = "";
+                lockScope.errorText = "Authentication timed out";
+            }
         }
     }
 
@@ -49,6 +78,7 @@ Scope {
         }
 
         onCompleted: result => {
+            pamTimeout.stop();
             lockScope.authenticating = false;
             lockScope._pendingPassword = "";
             if (result === PamResult.Success) {
@@ -63,6 +93,7 @@ Scope {
         }
 
         onError: err => {
+            pamTimeout.stop();
             lockScope.authenticating = false;
             lockScope._pendingPassword = "";
             lockScope.errorText = PamError.toString(err) || "Authentication error";
@@ -88,6 +119,10 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 color: "#06080a"
+
+                TapHandler {
+                    onTapped: pwInput.forceActiveFocus()
+                }
 
                 Image {
                     id: lockWallImg
@@ -258,11 +293,20 @@ Scope {
                     }
                 }
 
-                // Keep focus on password input when surface becomes visible
+                // Keep focus on password input when surface becomes visible or lock activates
                 Connections {
                     target: lockSurface
                     function onVisibleChanged() {
                         if (lockSurface.visible) {
+                            pwInput.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Connections {
+                    target: lockScope.state
+                    function onLockedChanged() {
+                        if (lockScope.state.locked && lockSurface.visible) {
                             pwInput.forceActiveFocus();
                         }
                     }
