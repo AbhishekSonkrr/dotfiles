@@ -12,4 +12,8 @@ ShellRoot {
     NotchWindow {
         state: notchState
     }
+
+    LockScreen {
+        state: notchState
+    }
 }

@@ -179,6 +179,184 @@ def neobrutalism_light_palette(img_path: pathlib.Path | None) -> dict:
     }
 
 
+COLD_DARK_GREEN_TEMPLATE = """[ColorEffects:Disabled]
+Color=56,56,56
+ColorAmount=0
+ColorEffect=0
+ContrastAmount=0.65
+ContrastEffect=1
+IntensityAmount=0.1
+IntensityEffect=2
+
+[Colors:Button]
+BackgroundAlternate=12,18,15
+BackgroundNormal=11,17,14
+DecorationFocus=116,198,157
+DecorationHover=116,198,157
+ForegroundActive=116,198,157
+ForegroundInactive=142,160,150
+ForegroundLink=116,198,157
+ForegroundNegative=224,88,89
+ForegroundNeutral=224,180,88
+ForegroundNormal=230,240,234
+ForegroundPositive=116,198,157
+ForegroundVisited=142,160,150
+
+[Colors:Selection]
+BackgroundAlternate=45,106,79
+BackgroundNormal=45,106,79
+DecorationFocus=116,198,157
+DecorationHover=116,198,157
+ForegroundActive=238,245,240
+ForegroundInactive=210,224,216
+ForegroundLink=238,245,240
+ForegroundNegative=255,140,140
+ForegroundNeutral=255,215,130
+ForegroundNormal=238,245,240
+ForegroundPositive=238,245,240
+ForegroundVisited=210,224,216
+
+[Colors:Tooltip]
+BackgroundAlternate=10,15,12
+BackgroundNormal=6,10,8
+DecorationFocus=116,198,157
+DecorationHover=116,198,157
+ForegroundActive=116,198,157
+ForegroundInactive=142,160,150
+ForegroundLink=116,198,157
+ForegroundNegative=224,88,89
+ForegroundNeutral=224,180,88
+ForegroundNormal=238,245,240
+ForegroundPositive=116,198,157
+ForegroundVisited=142,160,150
+
+[Colors:View]
+BackgroundAlternate=9,14,11
+BackgroundNormal=7,11,9
+DecorationFocus=116,198,157
+DecorationHover=116,198,157
+ForegroundActive=116,198,157
+ForegroundInactive=165,182,172
+ForegroundLink=116,198,157
+ForegroundNegative=224,88,89
+ForegroundNeutral=224,180,88
+ForegroundNormal=238,245,240
+ForegroundPositive=116,198,157
+ForegroundVisited=165,182,172
+
+[Colors:Window]
+BackgroundAlternate=5,8,6
+BackgroundNormal=3,5,4
+DecorationFocus=116,198,157
+DecorationHover=116,198,157
+ForegroundActive=116,198,157
+ForegroundInactive=150,168,158
+ForegroundLink=116,198,157
+ForegroundNegative=224,88,89
+ForegroundNeutral=224,180,88
+ForegroundNormal=230,240,234
+ForegroundPositive=116,198,157
+ForegroundVisited=150,168,158
+
+[General]
+ColorScheme=ColdDarkGreen
+Name=ColdDarkGreen
+shadeSortColumn=true
+
+[WM]
+activeBackground=3,5,4
+activeBlend=230,240,234
+activeForeground=230,240,234
+inactiveBackground=5,8,6
+inactiveBlend=150,168,158
+inactiveForeground=150,168,158
+"""
+
+NEOBRUTALISM_LIGHT_TEMPLATE = """[Colors:Button]
+BackgroundAlternate=235,235,235
+BackgroundNormal=245,245,245
+DecorationFocus=0,0,0
+DecorationHover=59,130,246
+ForegroundActive=0,0,0
+ForegroundInactive=90,90,90
+ForegroundLink=37,99,235
+ForegroundNegative=220,38,38
+ForegroundNeutral=217,119,6
+ForegroundNormal=15,15,15
+ForegroundPositive=22,163,74
+ForegroundVisited=90,90,90
+
+[Colors:Selection]
+BackgroundAlternate=59,130,246
+BackgroundNormal=59,130,246
+DecorationFocus=0,0,0
+DecorationHover=59,130,246
+ForegroundActive=0,0,0
+ForegroundInactive=15,15,15
+ForegroundLink=0,0,0
+ForegroundNegative=0,0,0
+ForegroundNeutral=0,0,0
+ForegroundNormal=0,0,0
+ForegroundPositive=0,0,0
+ForegroundVisited=0,0,0
+
+[Colors:Tooltip]
+BackgroundAlternate=245,245,245
+BackgroundNormal=245,245,245
+DecorationFocus=0,0,0
+DecorationHover=59,130,246
+ForegroundActive=0,0,0
+ForegroundInactive=90,90,90
+ForegroundLink=37,99,235
+ForegroundNegative=220,38,38
+ForegroundNeutral=217,119,6
+ForegroundNormal=15,15,15
+ForegroundPositive=22,163,74
+ForegroundVisited=90,90,90
+
+[Colors:View]
+BackgroundAlternate=238,238,238
+BackgroundNormal=245,245,245
+DecorationFocus=0,0,0
+DecorationHover=59,130,246
+ForegroundActive=0,0,0
+ForegroundInactive=90,90,90
+ForegroundLink=37,99,235
+ForegroundNegative=220,38,38
+ForegroundNeutral=217,119,6
+ForegroundNormal=15,15,15
+ForegroundPositive=22,163,74
+ForegroundVisited=90,90,90
+
+[Colors:Window]
+BackgroundAlternate=230,230,230
+BackgroundNormal=238,238,238
+DecorationFocus=0,0,0
+DecorationHover=59,130,246
+ForegroundActive=0,0,0
+ForegroundInactive=90,90,90
+ForegroundLink=37,99,235
+ForegroundNegative=220,38,38
+ForegroundNeutral=217,119,6
+ForegroundNormal=15,15,15
+ForegroundPositive=22,163,74
+ForegroundVisited=90,90,90
+
+[General]
+ColorScheme=NeobrutalismLight
+Name=NeobrutalismLight
+shadeSortColumn=true
+
+[WM]
+activeBackground=238,238,238
+activeBlend=15,15,15
+activeForeground=15,15,15
+inactiveBackground=230,230,230
+inactiveBlend=90,90,90
+inactiveForeground=90,90,90
+"""
+
+
 def update_kdeglobals_from_scheme(scheme_path: pathlib.Path, look_and_feel: str, icon_theme: str, use_miracode: bool = False) -> None:
     kdeglobals = HOME / ".config/kdeglobals"
     if not scheme_path.exists():
@@ -450,6 +628,9 @@ def apply_dark_frost(pal: dict) -> None:
 
     # 2. KDE / Dolphin / Gwenview / Okular palette
     cold_scheme = HOME / ".local/share/color-schemes/ColdDarkGreen.colors"
+    cold_scheme.parent.mkdir(parents=True, exist_ok=True)
+    if not cold_scheme.exists() or cold_scheme.stat().st_size == 0:
+        cold_scheme.write_text(COLD_DARK_GREEN_TEMPLATE, encoding="utf-8")
     if cold_scheme.exists():
         txt = cold_scheme.read_text(encoding="utf-8")
         for key in ("DecorationFocus", "DecorationHover", "ForegroundActive", "ForegroundLink", "ForegroundPositive"):
@@ -693,6 +874,9 @@ def apply_neobrutalism_light(pal: dict) -> None:
 
     # 2. KDE / Dolphin / Gwenview / Okular palette
     neo_scheme = HOME / ".local/share/color-schemes/NeobrutalismLight.colors"
+    neo_scheme.parent.mkdir(parents=True, exist_ok=True)
+    if not neo_scheme.exists() or neo_scheme.stat().st_size == 0:
+        neo_scheme.write_text(NEOBRUTALISM_LIGHT_TEMPLATE, encoding="utf-8")
     if neo_scheme.exists():
         txt = neo_scheme.read_text(encoding="utf-8")
         txt = re.sub(r"^DecorationHover=\d+,\d+,\d+", f"DecorationHover={ar},{ag},{ab}", txt, flags=re.M)
@@ -803,68 +987,100 @@ def apply_neobrutalism_light(pal: dict) -> None:
         encoding="utf-8",
     )
 
-    # 5. Hyprlock (Neobrutalism Light)
+    # 5. Hyprlock (Soft Paper + Wallpaper Tint, Minimal)
     hyprlock_conf = HOME / ".config/hypr/hyprlock.conf"
     if hyprlock_conf.parent.exists():
         wp_line = wall or "/home/bankai/Pictures/Wallpapers/art-valle-5ymj95.jpg"
         hyprlock_conf.write_text(
-            "# Neobrutalism (Light) Hyprlock Config\n"
+            "# Soft Paper + Wallpaper-Tinted Hyprlock Config\n"
             "general {\n"
             "    hide_cursor = true\n"
             "    ignore_empty_input = true\n"
             "    immediate_render = true\n"
             "}\n\n"
+            "animations {\n"
+            "    enabled = true\n"
+            "    bezier = smooth, 0.25, 0.1, 0.25, 1.0\n"
+            "    animation = fadeIn, 1, 4, smooth\n"
+            "    animation = fadeOut, 1, 4, smooth\n"
+            "}\n\n"
             "background {\n"
             "    monitor =\n"
             f"    path = {wp_line}\n"
-            "    blur_passes = 2\n"
-            "    blur_size = 4\n"
+            "    blur_passes = 3\n"
+            "    blur_size = 6\n"
             "    noise = 0.0\n"
-            "    contrast = 1.05\n"
-            "    brightness = 1.12\n"
-            "    vibrancy = 0.25\n"
+            "    contrast = 1.0\n"
+            "    brightness = 0.96\n"
+            "    vibrancy = 0.22\n"
             "}\n\n"
             "label {\n"
             "    monitor =\n"
             '    text = cmd[update:1000] echo "$(date +"%H:%M")"\n'
-            f"    color = rgba({fr}, {fg}, {fb}, 0.96)\n"
-            "    font_size = 76\n"
+            f"    color = rgba({cr}, {cg}, {cb}, 0.98)\n"
+            "    font_size = 82\n"
             "    font_family = Miracode\n"
-            "    position = 0, 120\n"
+            "    shadow_passes = 2\n"
+            "    shadow_size = 4\n"
+            "    position = 0, 125\n"
             "    halign = center\n"
             "    valign = center\n"
             "}\n\n"
             "label {\n"
             "    monitor =\n"
             '    text = cmd[update:60000] echo "$(date +"%A, %d %B")"\n'
-            f"    color = rgba({mr}, {mg}, {mb}, 0.88)\n"
-            "    font_size = 16\n"
+            f"    color = rgba({br}, {bg}, {bb}, 0.92)\n"
+            "    font_size = 15\n"
             "    font_family = Miracode\n"
-            "    position = 0, 48\n"
+            "    shadow_passes = 2\n"
+            "    shadow_size = 3\n"
+            "    position = 0, 52\n"
             "    halign = center\n"
             "    valign = center\n"
             "}\n\n"
             "input-field {\n"
             "    monitor =\n"
-            "    size = 270, 48\n"
-            "    outline_thickness = 3\n"
+            "    size = 260, 44\n"
+            "    outline_thickness = 0\n"
             "    dots_size = 0.24\n"
             "    dots_spacing = 0.28\n"
             "    dots_center = true\n"
-            "    outer_color = rgb(0, 0, 0)\n"
-            f"    inner_color = rgba({br}, {bg}, {bb}, 0.96)\n"
+            "    outer_color = rgba(0, 0, 0, 0)\n"
+            f"    inner_color = rgba({br}, {bg}, {bb}, 0.92)\n"
             f"    font_color = rgb({fr}, {fg}, {fb})\n"
             "    fade_on_empty = false\n"
-            '    placeholder_text = <span foreground="##555555">Enter Password...</span>\n'
+            f'    placeholder_text = <span foreground="{fg_muted_hex}">Password...</span>\n'
             "    hide_input = false\n"
-            "    rounding = 0\n"
+            "    rounding = 16\n"
             f"    check_color = rgb({ar}, {ag}, {ab})\n"
-            "    fail_color = rgb(255, 68, 68)\n"
+            "    fail_color = rgb(239, 68, 68)\n"
             "    fail_text = <i>Wrong password ($ATTEMPTS)</i>\n"
-            "    capslock_color = rgb(255, 165, 82)\n"
-            "    position = 0, -45\n"
+            "    capslock_color = rgb(246, 116, 0)\n"
+            "    position = 0, -40\n"
             "    halign = center\n"
             "    valign = center\n"
+            "}\n\n"
+            "label {\n"
+            "    monitor =\n"
+            '    text = cmd[update:5000] playerctl metadata --format "♪ {{title}} · {{artist}}" 2>/dev/null || true\n'
+            f"    color = rgba({br}, {bg}, {bb}, 0.85)\n"
+            "    font_size = 11\n"
+            "    font_family = Miracode\n"
+            "    shadow_passes = 1\n"
+            "    position = 0, -108\n"
+            "    halign = center\n"
+            "    valign = center\n"
+            "}\n\n"
+            "label {\n"
+            "    monitor =\n"
+            '    text = cmd[update:10000] echo "$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null)% · $(cat /sys/class/power_supply/BAT0/status 2>/dev/null)"\n'
+            f"    color = rgba({br}, {bg}, {bb}, 0.85)\n"
+            "    font_size = 11\n"
+            "    font_family = Miracode\n"
+            "    shadow_passes = 1\n"
+            "    position = -22, 18\n"
+            "    halign = right\n"
+            "    valign = bottom\n"
             "}\n",
             encoding="utf-8",
         )

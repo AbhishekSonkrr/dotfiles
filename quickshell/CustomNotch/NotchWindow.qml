@@ -4033,5 +4033,9 @@ Scope {
                 scope.state.setThemeMode(scope.state.isNeoLight ? "dark-frost" : "neobrutalism-light");
             }
         }
+        function lock(): void {
+            win.closeLauncher();
+            scope.state.locked = true;
+        }
     }
 }

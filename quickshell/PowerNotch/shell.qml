@@ -538,7 +538,7 @@ ShellRoot {
 
     function runPowerAction(action) {
         if (action === "lock") {
-            powerProc.command = ["sh", "-c", "pidof hyprlock || hyprlock"];
+            powerProc.command = ["sh", "-c", "qs -c CustomNotch ipc call customNotch lock || pidof hyprlock || hyprlock"];
         } else if (action === "suspend") {
             powerProc.command = ["systemctl", "suspend"];
         } else if (action === "logout") {
@@ -871,7 +871,11 @@ ShellRoot {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.pinnedOpen = true
+                onClicked: {
+                    closeDelay.stop();
+                    layerCollapseTimer.stop();
+                    root.hoverOpen = true;
+                }
             }
         }
 
@@ -1185,16 +1189,14 @@ ShellRoot {
                 hoverEnabled: true
                 cursorShape: win.hoveredSliceId !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onEntered: {
-                    closeDelay.stop();
-                    layerCollapseTimer.stop();
-                    openDelay.restart();
+                    // Let onPositionChanged decide based on actual wheel hit-testing
                 }
                 onExited: {
                     win.hoveredSliceId = "";
                     innerCanvas.requestPaint();
                     outerCanvas.requestPaint();
                     openDelay.stop();
-                    closeDelay.restart();
+                    if (!root.pinnedOpen) closeDelay.restart();
                 }
                 onPositionChanged: mouse => {
                     const hit = win.hitTest(mouse.x, mouse.y);
@@ -1213,6 +1215,10 @@ ShellRoot {
                     if (hit.id !== "") {
                         closeDelay.stop();
                         layerCollapseTimer.stop();
+                    } else if (!root.pinnedOpen) {
+                        openDelay.stop();
+                        if (!closeDelay.running && !layerCollapseTimer.running)
+                            closeDelay.restart();
                     }
                 }
                 onClicked: mouse => {

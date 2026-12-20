@@ -18,6 +18,7 @@ QtObject {
     property string themeMode: "dark-frost" // "dark-frost" | "neobrutalism-light"
     readonly property bool isNeoLight: themeMode === "neobrutalism-light"
     property bool settingsLoaded: false
+    property bool locked: false
     readonly property string settingsPath: Quickshell.statePath("settings.json")
 
     // Live clock

@@ -13,7 +13,7 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.fileManager))
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("qs -c CustomNotch ipc call customNotch lock || pidof hyprlock || hyprlock"))
 hl.bind("Print",                   hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot full"))
 hl.bind(mainMod .. " + Print",     hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot area"))
 hl.bind(mainMod .. " + F11",       hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot full"))
