@@ -12,16 +12,6 @@ Scope {
 
     required property NotchState state
 
-    // Register runtime blur rule for Hyprland 0.55+ when frosted glass is enabled
-    Process {
-        running: true
-        command: [
-            "hyprctl",
-            "eval",
-            "if rawget(_G, 'custom_notch_glass_rule') == nil then _G.custom_notch_glass_rule = hl.layer_rule({ name = 'custom-notch-glass', match = { namespace = '^quickshell:custom-notch$' }, blur = true, ignore_alpha = 0.2, xray = false }) end"
-        ]
-    }
-
     PanelWindow {
         id: win
 
@@ -58,7 +48,37 @@ Scope {
         property bool pinnedOpen: false
         property bool launcherOpen: false
         property bool clipboardOpen: false
+        property bool emojiOpen: false
         property bool calendarLinkOpen: false
+
+        property string emojiQuery: ""
+        property int emojiSelectedIndex: 0
+        property var emojiList: []
+        readonly property var filteredEmojis: {
+            const q = (emojiQuery || "").trim().toLowerCase();
+            if (!q) return emojiList;
+            return emojiList.filter(item => (item.n || "").toLowerCase().includes(q) || (item.e || "") === q);
+        }
+
+        FileView {
+            id: emojiDataFile
+            path: Quickshell.shellDir + "/emojis.json"
+            watchChanges: true
+            onLoaded: {
+                try {
+                    const parsed = JSON.parse(text());
+                    if (Array.isArray(parsed)) win.emojiList = parsed;
+                } catch (e) {}
+            }
+            onFileChanged: reload()
+            Component.onCompleted: reload()
+        }
+
+        function pickEmoji(em) {
+            if (!em) return;
+            Quickshell.execDetached(["wl-copy", "--", em]);
+            win.closeLauncher();
+        }
 
         property int calViewYear: new Date().getFullYear()
         property int calViewMonth: new Date().getMonth()
@@ -66,12 +86,12 @@ Scope {
 
         readonly property bool fullscreenBlocked: scope.state.isFullscreen && scope.state.fullscreenMode === "hide"
         readonly property bool fullscreenHiddenIdle: scope.state.isFullscreen && scope.state.fullscreenMode === "reveal"
-        readonly property bool isNotifMode: !fullscreenBlocked && scope.state.activePopup !== null && !hoverOpen && !pinnedOpen && !launcherOpen && !clipboardOpen
-        readonly property bool isOsdMode: !fullscreenBlocked && !isNotifMode && scope.state.osdVisible && !hoverOpen && !pinnedOpen && !launcherOpen && !clipboardOpen
-        readonly property bool isExpandedMode: !fullscreenBlocked && (hoverOpen || pinnedOpen || launcherOpen || clipboardOpen)
-        readonly property bool isLauncherFocused: !fullscreenBlocked && (pinnedOpen || launcherOpen || clipboardOpen || (isExpandedMode && (scope.state.activeTab === "apps" || scope.state.activeTab === "clipboard" || (scope.state.activeTab === "calendar" && calendarLinkOpen))))
+        readonly property bool isNotifMode: !fullscreenBlocked && scope.state.activePopup !== null && !hoverOpen && !pinnedOpen && !launcherOpen && !clipboardOpen && !emojiOpen
+        readonly property bool isOsdMode: !fullscreenBlocked && !isNotifMode && scope.state.osdVisible && !hoverOpen && !pinnedOpen && !launcherOpen && !clipboardOpen && !emojiOpen
+        readonly property bool isExpandedMode: !fullscreenBlocked && (hoverOpen || pinnedOpen || launcherOpen || clipboardOpen || emojiOpen)
+        readonly property bool isLauncherFocused: !fullscreenBlocked && (pinnedOpen || launcherOpen || clipboardOpen || emojiOpen || (isExpandedMode && (scope.state.activeTab === "apps" || scope.state.activeTab === "clipboard" || scope.state.activeTab === "emoji" || (scope.state.activeTab === "calendar" && calendarLinkOpen))))
         readonly property bool showIsland: isExpandedMode || isNotifMode || isOsdMode || (!fullscreenBlocked && !fullscreenHiddenIdle)
-        readonly property var tabOrder: ["home", "media", "apps", "clipboard", "calendar", "wallpaper", "wifi", "bt", "notifs", "settings"]
+        readonly property var tabOrder: ["home", "media", "apps", "clipboard", "emoji", "calendar", "wallpaper", "network", "notifs", "settings"]
         property int _lastTabIndex: 0
         property real tabAnimX: 0
         property real tabAnimOpacity: 1
@@ -137,13 +157,19 @@ Scope {
                 pinnedOpen = true;
                 clipboardOpen = false;
             }
+            if (emojiOpen && tabKey !== "emoji") {
+                pinnedOpen = true;
+                emojiOpen = false;
+            }
             scope.state.activeTab = tabKey;
-            if (tabKey === "wifi") scope.state.refreshWifi();
+            if (tabKey === "network") scope.state.refreshWifi();
             if (tabKey === "wallpaper") scope.state.refreshWallpapers();
             if (tabKey === "apps") {
                 focusTimer.restart();
             } else if (tabKey === "clipboard") {
                 clipFocusTimer.restart();
+            } else if (tabKey === "emoji") {
+                emojiFocusTimer.restart();
             } else if (tabKey === "calendar" && calendarLinkOpen) {
                 calFocusTimer.restart();
             } else {
@@ -183,6 +209,7 @@ Scope {
             }
             calendarLinkOpen = false;
             clipboardOpen = false;
+            emojiOpen = false;
             scope.state.appQuery = "";
             scope.state.appSelectedIndex = 0;
             scope.state.activeTab = "apps";
@@ -198,6 +225,7 @@ Scope {
             }
             calendarLinkOpen = false;
             launcherOpen = false;
+            emojiOpen = false;
             scope.state.clipboardQuery = "";
             scope.state.clipboardSelectedIndex = 0;
             scope.state.activeTab = "clipboard";
@@ -206,9 +234,26 @@ Scope {
             clipFocusTimer.restart();
         }
 
+        function openEmoji() {
+            if (emojiOpen && scope.state.activeTab === "emoji") {
+                closeLauncher();
+                return;
+            }
+            calendarLinkOpen = false;
+            launcherOpen = false;
+            clipboardOpen = false;
+            emojiQuery = "";
+            emojiSelectedIndex = 0;
+            scope.state.activeTab = "emoji";
+            emojiOpen = true;
+            pinnedOpen = false;
+            emojiFocusTimer.restart();
+        }
+
         function closeLauncher() {
             launcherOpen = false;
             clipboardOpen = false;
+            emojiOpen = false;
             pinnedOpen = false;
             hoverOpen = false;
             calendarLinkOpen = false;
@@ -218,6 +263,15 @@ Scope {
             scope.state.appSelectedIndex = 0;
             scope.state.clipboardQuery = "";
             scope.state.clipboardSelectedIndex = 0;
+            emojiQuery = "";
+            emojiSelectedIndex = 0;
+        }
+
+        Timer {
+            id: emojiFocusTimer
+            interval: 30
+            repeat: false
+            onTriggered: emojiSearchInput.forceActiveFocus()
         }
 
         Timer {
@@ -279,7 +333,7 @@ Scope {
         readonly property color accentWarm: isNeoLight ? Qt.hsla((accentColor.hslHue + 0.50) % 1.0, 0.72, 0.70, 1.0) : win.accentAlpha(0.18)
         readonly property color accentSoft: isNeoLight ? Qt.tint(win.surfaceCard, win.accentAlpha(0.24)) : win.surfaceCard
         readonly property color accentText: isNeoLight ? scope.state.fgColor : accentColor
-        readonly property color bgColor: isNeoLight ? Qt.rgba(scope.state.bgTintR, scope.state.bgTintG, scope.state.bgTintB, 1.0) : Qt.rgba(0.025, 0.03, 0.035, scope.state.frostedGlass ? 0.88 : 1.0)
+        readonly property color bgColor: isNeoLight ? Qt.rgba(scope.state.bgTintR, scope.state.bgTintG, scope.state.bgTintB, 1.0) : Qt.rgba(0.025, 0.03, 0.035, 0.74)
         readonly property color borderColor: isNeoLight ? "#000000" : Qt.rgba(1, 1, 1, 0.14)
         readonly property color surfaceCard: isNeoLight ? Qt.tint(win.bgColor, Qt.rgba(0.92, 0.89, 0.82, 0.22)) : Qt.rgba(1, 1, 1, 0.05)
         readonly property color surfaceHover: isNeo ? win.accentAlpha(0.24) : Qt.rgba(1, 1, 1, 0.10)
@@ -298,7 +352,7 @@ Scope {
             interval: 90
             onTriggered: {
                 if (win.pointerHover && scope.state.activePopup === null) {
-                    if (!win.hoverOpen && !win.pinnedOpen && !win.launcherOpen && !win.clipboardOpen) {
+                    if (!win.hoverOpen && !win.pinnedOpen && !win.launcherOpen && !win.clipboardOpen && !win.emojiOpen) {
                         scope.state.activeTab = "home";
                     }
                     win.hoverOpen = true;
@@ -497,17 +551,19 @@ Scope {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onPressed: {
-                        if ((win.launcherOpen && tb.tabKey !== "apps") || (win.clipboardOpen && tb.tabKey !== "clipboard")) {
+                        if ((win.launcherOpen && tb.tabKey !== "apps") || (win.clipboardOpen && tb.tabKey !== "clipboard") || (win.emojiOpen && tb.tabKey !== "emoji")) {
                             win.hoverOpen = true;
                             win.launcherOpen = false;
                             win.clipboardOpen = false;
+                            win.emojiOpen = false;
                         }
                         if (tb.tabKey !== "calendar") win.calendarLinkOpen = false;
                         scope.state.activeTab = tb.tabKey;
-                        if (tb.tabKey === "wifi") scope.state.refreshWifi();
+                        if (tb.tabKey === "network") scope.state.refreshWifi();
                         if (tb.tabKey === "wallpaper") scope.state.refreshWallpapers();
                         if (tb.tabKey === "apps") focusTimer.restart();
                         if (tb.tabKey === "clipboard") clipFocusTimer.restart();
+                        if (tb.tabKey === "emoji") emojiFocusTimer.restart();
                     }
                 }
             }
@@ -662,7 +718,7 @@ Scope {
                 height: targetH
                 radius: win.isNeo ? 0 : ((win.isExpandedMode || win.isNotifMode || win.isOsdMode) ? 18 : 2)
                 color: win.bgColor
-                border.width: win.isNeo ? ((island.isOpenState || island.width > 120) ? 3 : 1) : ((island.isOpenState || island.width > 120) ? 1 : 0)
+                border.width: win.isNeo ? ((island.isOpenState || island.width > 120) ? 3 : 1) : 1
                 border.color: win.borderColor
                 opacity: (win.showIsland || island.width > 105) ? 1 : 0
                 clip: true
@@ -678,20 +734,6 @@ Scope {
                     onHoveredChanged: {
                         win.islandHovered = hovered;
                         scope.state.notifHoverPaused = hovered && win.isNotifMode;
-                    }
-                }
-
-                // Dark-theme idle pill breathing accent glow
-                Rectangle {
-                    visible: !win.isNeo && !island.isOpenState
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: win.accentColor
-                    SequentialAnimation on opacity {
-                        running: !win.isNeo && !island.isOpenState && win.showIsland
-                        loops: Animation.Infinite
-                        NumberAnimation { from: 0.35; to: 0.85; duration: 1800; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.85; to: 0.35; duration: 1800; easing.type: Easing.InOutSine }
                     }
                 }
 
@@ -774,17 +816,15 @@ Scope {
                             else if (event.key === Qt.Key_X) { scope.state.toggleMute(); event.accepted = true; }
                             else if (event.key === Qt.Key_W) { scope.state.toggleWifi(); event.accepted = true; }
                             else if (event.key === Qt.Key_B) { scope.state.toggleBt(); event.accepted = true; }
-                        } else if (tab === "wifi") {
-                            if (event.key === Qt.Key_W || event.key === Qt.Key_Space) { scope.state.toggleWifi(); event.accepted = true; }
-                            else if (event.key === Qt.Key_R) { scope.state.refreshWifi(); event.accepted = true; }
-                        } else if (tab === "bt") {
-                            if (event.key === Qt.Key_B || event.key === Qt.Key_Space) { scope.state.toggleBt(); event.accepted = true; }
+                        } else if (tab === "network") {
+                            if (event.key === Qt.Key_W) { scope.state.toggleWifi(); event.accepted = true; }
+                            else if (event.key === Qt.Key_B) { scope.state.toggleBt(); event.accepted = true; }
+                            else if (event.key === Qt.Key_R) { scope.state.rescanWifi(); scope.state.refreshBt(); event.accepted = true; }
                         } else if (tab === "notifs") {
                             if (event.key === Qt.Key_D) { scope.state.dnd = !scope.state.dnd; event.accepted = true; }
                             else if (event.key === Qt.Key_X) { scope.state.clearHistory(); event.accepted = true; }
                         } else if (tab === "settings") {
-                            if (event.key === Qt.Key_G) { scope.state.setFrostedGlass(!scope.state.frostedGlass); event.accepted = true; }
-                            else if (event.key === Qt.Key_P) { win.pinnedOpen = !win.pinnedOpen; event.accepted = true; }
+                            if (event.key === Qt.Key_P) { win.pinnedOpen = !win.pinnedOpen; event.accepted = true; }
                         }
                     }
                 }
@@ -995,10 +1035,10 @@ Scope {
                         TabBtn { icon: "music_note"; tabKey: "media" }
                         TabBtn { icon: "apps"; tabKey: "apps" }
                         TabBtn { icon: "content_paste"; tabKey: "clipboard" }
+                        TabBtn { icon: "mood"; tabKey: "emoji" }
                         TabBtn { icon: "calendar_month"; tabKey: "calendar" }
                         TabBtn { icon: "image"; tabKey: "wallpaper" }
-                        TabBtn { icon: win.wifiGlyph(scope.state.wifiSignal); tabKey: "wifi" }
-                        TabBtn { icon: scope.state.btEnabled ? "bluetooth" : "bluetooth_disabled"; tabKey: "bt" }
+                        TabBtn { icon: "hub"; tabKey: "network" }
                         TabBtn { icon: scope.state.dnd ? "notifications_off" : "notifications"; tabKey: "notifs" }
                         TabBtn { icon: "tune"; tabKey: "settings" }
                     }
@@ -2838,6 +2878,146 @@ Scope {
                         }
                     }
 
+                    // TAB: EMOJI PICKER
+                    ColumnLayout {
+                        visible: scope.state.activeTab === "emoji"
+                        opacity: visible ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 32; radius: win.isNeo ? 0 : 10
+                            color: win.surfaceCard
+                            border.width: win.isNeo ? 2 : 1
+                            border.color: emojiSearchInput.activeFocus ? win.accentColor : win.borderColor
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 7
+                                NotchIcon { glyph: "mood"; size: 15; color: win.accentColor }
+                                TextInput {
+                                    id: emojiSearchInput
+                                    Layout.fillWidth: true
+                                    font.family: win.uiFont; font.pixelSize: 12; color: win.textPrimary
+                                    clip: true; selectByMouse: true
+                                    text: win.emojiQuery
+                                    onTextChanged: {
+                                        if (win.emojiQuery !== text) {
+                                            win.emojiQuery = text;
+                                            win.emojiSelectedIndex = 0;
+                                        }
+                                    }
+                                    Text {
+                                        anchors.fill: parent; verticalAlignment: Text.AlignVCenter
+                                        text: "Search emojis (fire, heart, rocket...)"; font.family: win.uiFont; font.pixelSize: 11
+                                        color: win.textMuted; visible: emojiSearchInput.text.length === 0
+                                    }
+                                    Keys.onPressed: event => {
+                                        const total = win.filteredEmojis.length;
+                                        const cols = Math.max(1, Math.floor(emojiGridView.width / emojiGridView.cellWidth));
+                                        if (event.key === Qt.Key_Escape) {
+                                            if (text.length > 0) {
+                                                text = "";
+                                                win.emojiQuery = "";
+                                            } else {
+                                                win.closeLauncher();
+                                            }
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Right) {
+                                            if (total > 0) {
+                                                win.emojiSelectedIndex = Math.min(total - 1, win.emojiSelectedIndex + 1);
+                                                emojiGridView.positionViewAtIndex(win.emojiSelectedIndex, GridView.Contain);
+                                            }
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Left) {
+                                            if (total > 0) {
+                                                win.emojiSelectedIndex = Math.max(0, win.emojiSelectedIndex - 1);
+                                                emojiGridView.positionViewAtIndex(win.emojiSelectedIndex, GridView.Contain);
+                                            }
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Down) {
+                                            if (total > 0) {
+                                                win.emojiSelectedIndex = Math.min(total - 1, win.emojiSelectedIndex + cols);
+                                                emojiGridView.positionViewAtIndex(win.emojiSelectedIndex, GridView.Contain);
+                                            }
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Up) {
+                                            if (total > 0) {
+                                                win.emojiSelectedIndex = Math.max(0, win.emojiSelectedIndex - cols);
+                                                emojiGridView.positionViewAtIndex(win.emojiSelectedIndex, GridView.Contain);
+                                            }
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                            if (total > 0) {
+                                                const idx = Math.max(0, Math.min(total - 1, win.emojiSelectedIndex));
+                                                win.pickEmoji(win.filteredEmojis[idx].e);
+                                            }
+                                            event.accepted = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        GridView {
+                            id: emojiGridView
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 204
+                            cellWidth: 42
+                            cellHeight: 42
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: win.filteredEmojis
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: index === win.emojiSelectedIndex
+                                width: emojiGridView.cellWidth - 4
+                                height: emojiGridView.cellHeight - 4
+                                radius: win.isNeo ? 0 : 9
+                                color: selected ? win.accentColor : (emHov.hovered ? win.surfaceHover : "transparent")
+                                border.width: selected && win.isNeo ? 2 : 0
+                                border.color: "#000000"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.e
+                                    font.family: "Noto Color Emoji"
+                                    font.pixelSize: 21
+                                }
+
+                                HoverHandler { id: emHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: win.emojiSelectedIndex = index
+                                    onClicked: win.pickEmoji(modelData.e)
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                Layout.fillWidth: true
+                                text: win.filteredEmojis.length > 0
+                                    ? (win.filteredEmojis[Math.max(0, Math.min(win.filteredEmojis.length - 1, win.emojiSelectedIndex))].n || "")
+                                    : "No matching emojis"
+                                font.family: win.uiFont
+                                font.pixelSize: 9
+                                color: win.textMuted
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: "Enter / Click to copy"
+                                font.family: win.monoFont
+                                font.pixelSize: 9
+                                color: win.textMuted
+                            }
+                        }
+                    }
+
                     // TAB: MEDIA (Dedicated Full Media Player)
                     ColumnLayout {
                         id: mediaTabView
@@ -3083,140 +3263,154 @@ Scope {
                         }
                     }
 
-                    // TAB: WI-FI
-                    ColumnLayout {
-                        visible: scope.state.activeTab === "wifi"
+                    // TAB: NETWORK (WI-FI + BLUETOOTH)
+                    RowLayout {
+                        visible: scope.state.activeTab === "network"
                         opacity: visible ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 10
 
-                        RowLayout {
+                        // Left: Wi-Fi
+                        ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
-                            Text { text: "Wi-Fi Networks"; font.family: win.uiFont; font.pixelSize: 12; font.bold: true; color: win.textPrimary; Layout.fillWidth: true }
-                            Rectangle {
-                                implicitWidth: 64; implicitHeight: 24; radius: win.isNeo ? 0 : 7
-                                border.width: win.cardBorderWidth; border.color: win.borderColor
-                                color: wifiRefH.hovered ? win.accentColor : (win.isNeo ? win.accentAlt : win.surfaceCard)
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 3
-                                    NotchIcon { glyph: "sync"; size: 12; color: win.isNeo ? win.textOnAccent : win.textPrimary }
-                                    Text { text: "Refresh"; font.family: win.uiFont; font.pixelSize: 9; font.bold: true; color: win.isNeo ? win.textOnAccent : win.textPrimary }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Text { text: "Wi-Fi"; font.family: win.uiFont; font.pixelSize: 12; font.bold: true; color: win.textPrimary; Layout.fillWidth: true }
+                                Rectangle {
+                                    implicitWidth: 64; implicitHeight: 24; radius: win.isNeo ? 0 : 7
+                                    border.width: win.cardBorderWidth; border.color: win.borderColor
+                                    color: scope.state.wifiScanning ? win.accentColor : (wifiRefH.hovered ? win.accentColor : (win.isNeo ? win.accentAlt : win.surfaceCard))
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 3
+                                        NotchIcon { glyph: scope.state.wifiScanning ? "wifi_find" : "radar"; size: 12; color: (scope.state.wifiScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
+                                        Text { text: scope.state.wifiScanning ? "Scan..." : "Scan"; font.family: win.uiFont; font.pixelSize: 9; font.bold: true; color: (scope.state.wifiScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
+                                    }
+                                    HoverHandler { id: wifiRefH }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scope.state.rescanWifi() }
                                 }
-                                HoverHandler { id: wifiRefH }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scope.state.rescanWifi() }
+                                NotchSwitch {
+                                    theme: win
+                                    checked: scope.state.wifiEnabled
+                                    onToggled: scope.state.toggleWifi()
+                                }
                             }
-                            NotchSwitch {
-                                theme: win
-                                checked: scope.state.wifiEnabled
-                                onToggled: scope.state.toggleWifi()
-                            }
-                        }
 
-                        Flickable {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(180, Math.max(40, wifiCol.implicitHeight))
-                            contentHeight: wifiCol.implicitHeight
-                            clip: true
+                            Flickable {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.min(180, Math.max(40, wifiCol.implicitHeight))
+                                contentHeight: wifiCol.implicitHeight
+                                clip: true
 
-                            ColumnLayout {
-                                id: wifiCol
-                                width: parent.width
-                                spacing: 4
+                                ColumnLayout {
+                                    id: wifiCol
+                                    width: parent.width
+                                    spacing: 4
 
-                                Repeater {
-                                    model: scope.state.wifiEnabled ? scope.state.wifiNetworks : []
-                                    Rectangle {
-                                        required property var modelData
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 30
-                                        radius: win.isNeo ? 0 : 8
-                                        border.width: win.cardBorderWidth
-                                        border.color: win.borderColor
-                                        color: modelData.inUse ? (win.isNeo ? win.accentWarm : win.accentAlpha(0.18)) : (wHov.hovered ? win.surfaceHover : win.accentSoft)
-                                        RowLayout {
-                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                            NotchIcon { glyph: win.wifiGlyph(modelData.signal); size: 15; color: modelData.inUse ? win.accentText : win.textSecondary }
-                                            Text { text: modelData.ssid; font.family: win.uiFont; font.pixelSize: 11; font.bold: modelData.inUse; color: win.textPrimary; elide: Text.ElideRight; Layout.fillWidth: true }
-                                            Text { text: modelData.inUse ? "Connected" : (modelData.signal + "%"); font.family: win.monoFont; font.pixelSize: 10; color: modelData.inUse ? win.accentText : win.textMuted }
+                                    Repeater {
+                                        model: scope.state.wifiEnabled ? scope.state.wifiNetworks : []
+                                        Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 30
+                                            radius: win.isNeo ? 0 : 8
+                                            border.width: win.cardBorderWidth
+                                            border.color: win.borderColor
+                                            color: modelData.inUse ? (win.isNeo ? win.accentWarm : win.accentAlpha(0.18)) : (wHov.hovered ? win.surfaceHover : win.accentSoft)
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 6
+                                                NotchIcon { glyph: win.wifiGlyph(modelData.signal); size: 14; color: modelData.inUse ? win.accentText : win.textSecondary }
+                                                Text { text: modelData.ssid; font.family: win.uiFont; font.pixelSize: 11; font.bold: modelData.inUse; color: win.textPrimary; elide: Text.ElideRight; Layout.fillWidth: true }
+                                                Text { text: modelData.inUse ? "On" : (modelData.signal + "%"); font.family: win.monoFont; font.pixelSize: 10; color: modelData.inUse ? win.accentText : win.textMuted }
+                                            }
+                                            HoverHandler { id: wHov }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (!modelData.inUse) scope.state.connectWifi(modelData.ssid) }
                                         }
-                                        HoverHandler { id: wHov }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (!modelData.inUse) scope.state.connectWifi(modelData.ssid) }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // TAB: BLUETOOTH
-                    ColumnLayout {
-                        visible: scope.state.activeTab === "bt"
-                        opacity: visible ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Text { text: "Bluetooth"; font.family: win.uiFont; font.pixelSize: 12; font.bold: true; color: win.textPrimary; Layout.fillWidth: true }
-                            Rectangle {
-                                implicitWidth: 68; implicitHeight: 24; radius: win.isNeo ? 0 : 7
-                                border.width: win.cardBorderWidth; border.color: win.borderColor
-                                color: scope.state.btScanning ? win.accentColor : (btRefH.hovered ? win.accentColor : (win.isNeo ? win.accentAlt : win.surfaceCard))
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 3
-                                    NotchIcon { glyph: "sync"; size: 12; color: (scope.state.btScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
-                                    Text { text: scope.state.btScanning ? "Scanning" : "Refresh"; font.family: win.uiFont; font.pixelSize: 9; font.bold: true; color: (scope.state.btScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
-                                }
-                                HoverHandler { id: btRefH }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scope.state.refreshBt() }
-                            }
-                            NotchSwitch {
-                                theme: win
-                                checked: scope.state.btEnabled
-                                onToggled: scope.state.toggleBt()
-                            }
+                        // Divider
+                        Rectangle {
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: 1
+                            color: win.borderColor
                         }
 
-                        Flickable {
+                        // Right: Bluetooth
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(180, Math.max(40, btCol.implicitHeight))
-                            contentHeight: btCol.implicitHeight
-                            clip: true
+                            Layout.preferredWidth: 1
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 6
 
-                            ColumnLayout {
-                                id: btCol
-                                width: parent.width
-                                spacing: 4
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Text { text: "Bluetooth"; font.family: win.uiFont; font.pixelSize: 12; font.bold: true; color: win.textPrimary; Layout.fillWidth: true }
+                                Rectangle {
+                                    implicitWidth: 64; implicitHeight: 24; radius: win.isNeo ? 0 : 7
+                                    border.width: win.cardBorderWidth; border.color: win.borderColor
+                                    color: scope.state.btScanning ? win.accentColor : (btRefH.hovered ? win.accentColor : (win.isNeo ? win.accentAlt : win.surfaceCard))
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 3
+                                        NotchIcon { glyph: scope.state.btScanning ? "bluetooth_searching" : "radar"; size: 12; color: (scope.state.btScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
+                                        Text { text: scope.state.btScanning ? "Scan..." : "Scan"; font.family: win.uiFont; font.pixelSize: 9; font.bold: true; color: (scope.state.btScanning || win.isNeo) ? win.textOnAccent : win.textPrimary }
+                                    }
+                                    HoverHandler { id: btRefH }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scope.state.refreshBt() }
+                                }
+                                NotchSwitch {
+                                    theme: win
+                                    checked: scope.state.btEnabled
+                                    onToggled: scope.state.toggleBt()
+                                }
+                            }
 
-                                Repeater {
-                                    model: scope.state.btEnabled ? scope.state.btDevices : []
-                                    Rectangle {
-                                        required property var modelData
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 30
-                                        radius: win.isNeo ? 0 : 8
-                                        border.width: win.cardBorderWidth
-                                        border.color: win.borderColor
-                                        color: modelData.connected ? (win.isNeo ? win.accentWarm : win.accentAlpha(0.18)) : (bHov.hovered ? win.surfaceHover : win.accentSoft)
-                                        RowLayout {
-                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                            NotchIcon { glyph: modelData.connected ? "bluetooth_connected" : "bluetooth"; size: 15; color: modelData.connected ? win.accentText : win.textSecondary }
-                                            Text { text: modelData.name || modelData.address || "Device"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary; elide: Text.ElideRight; Layout.fillWidth: true }
-                                            Text {
-                                                text: modelData.connected ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : "Connected") : (modelData.paired ? "Paired" : "Tap")
-                                                font.family: win.monoFont; font.pixelSize: 10
-                                                color: modelData.connected ? win.accentText : win.textMuted
+                            Flickable {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.min(180, Math.max(40, btCol.implicitHeight))
+                                contentHeight: btCol.implicitHeight
+                                clip: true
+
+                                ColumnLayout {
+                                    id: btCol
+                                    width: parent.width
+                                    spacing: 4
+
+                                    Repeater {
+                                        model: scope.state.btEnabled ? scope.state.btDevices : []
+                                        Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 30
+                                            radius: win.isNeo ? 0 : 8
+                                            border.width: win.cardBorderWidth
+                                            border.color: win.borderColor
+                                            color: modelData.connected ? (win.isNeo ? win.accentWarm : win.accentAlpha(0.18)) : (bHov.hovered ? win.surfaceHover : win.accentSoft)
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 6
+                                                NotchIcon { glyph: modelData.connected ? "bluetooth_connected" : "bluetooth"; size: 14; color: modelData.connected ? win.accentText : win.textSecondary }
+                                                Text { text: modelData.name || modelData.address || "Device"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary; elide: Text.ElideRight; Layout.fillWidth: true }
+                                                Text {
+                                                    text: modelData.connected ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : "On") : (modelData.paired ? "Paired" : "Tap")
+                                                    font.family: win.monoFont; font.pixelSize: 10
+                                                    color: modelData.connected ? win.accentText : win.textMuted
+                                                }
                                             }
-                                        }
-                                        HoverHandler { id: bHov }
-                                        MouseArea {
-                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                            onClicked: { if (modelData.connected) modelData.disconnect(); else modelData.connect(); }
+                                            HoverHandler { id: bHov }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (modelData.connected) modelData.disconnect(); else modelData.connect(); }
+                                            }
                                         }
                                     }
                                 }
@@ -3835,42 +4029,20 @@ Scope {
                             }
                         }
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            Rectangle {
-                                Layout.fillWidth: true; Layout.preferredHeight: 34; radius: win.isNeo ? 0 : 8
-                                color: win.surfaceCard
-                                border.width: win.cardBorderWidth
-                                border.color: win.borderColor
-                                RowLayout {
-                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 6
-                                    Text { text: "Frosted Glass"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary; Layout.fillWidth: true }
-                                    NotchSwitch {
-                                        theme: win
-                                        checked: scope.state.frostedGlass
-                                        onToggled: scope.state.setFrostedGlass(!scope.state.frostedGlass)
-                                    }
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 34; radius: win.isNeo ? 0 : 8
+                            color: win.surfaceCard
+                            border.width: win.cardBorderWidth
+                            border.color: win.borderColor
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 6
+                                Text { text: "Pin Open"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary; Layout.fillWidth: true }
+                                NotchSwitch {
+                                    theme: win
+                                    checked: win.pinnedOpen
+                                    onToggled: win.pinnedOpen = !win.pinnedOpen
                                 }
                             }
-
-                            Rectangle {
-                                Layout.fillWidth: true; Layout.preferredHeight: 34; radius: win.isNeo ? 0 : 8
-                                color: win.surfaceCard
-                                border.width: win.cardBorderWidth
-                                border.color: win.borderColor
-                                RowLayout {
-                                    anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 6
-                                    Text { text: "Pin Open"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary; Layout.fillWidth: true }
-                                    NotchSwitch {
-                                        theme: win
-                                        checked: win.pinnedOpen
-                                        onToggled: win.pinnedOpen = !win.pinnedOpen
-                                    }
-                                }
-                            }
-
                         }
                     }
                     }
@@ -3893,13 +4065,15 @@ Scope {
         function close(): void { win.closeLauncher(); }
         function launcher(): void { win.openLauncher(); }
         function clipboard(): void { win.openClipboard(); }
+        function emoji(): void { win.openEmoji(); }
         function tab(name: string): void {
             if (!name) return;
+            const resolved = (name === "wifi" || name === "bt") ? "network" : name;
             win.launcherOpen = false;
             win.clipboardOpen = false;
-            if (name === "calendar") win.jumpCalToday();
+            if (resolved === "calendar") win.jumpCalToday();
             win.pinnedOpen = true;
-            win.switchTab(name);
+            win.switchTab(resolved);
         }
         function media(): void {
             if (win.pinnedOpen && scope.state.activeTab === "media") {
@@ -3942,9 +4116,6 @@ Scope {
         function syncTheme(): void { scope.state.syncTheme(); }
         function fullscreenMode(mode: string): void {
             if (mode === "reveal" || mode === "hide" || mode === "visible") scope.state.setFullscreenMode(mode);
-        }
-        function frostedGlass(enabled: string): void {
-            scope.state.setFrostedGlass(enabled === "true" || enabled === "1");
         }
         function theme(mode: string): void {
             if (mode === "dark-frost" || mode === "neobrutalism-light") {

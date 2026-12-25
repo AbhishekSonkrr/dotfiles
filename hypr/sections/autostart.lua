@@ -14,14 +14,8 @@
 --   hl.exec_cmd("waybar & hyprpaper & firefox")
 -- end)
 
--- CustomNotch (with built-in NotificationServer) + Wallpaper + Idle autostart
+-- CustomNotch (unified shell: NotificationServer, Wallpaper, PowerNotch, CalendarNotch, Switchers, MusicSparks, Shortcuts) + Idle autostart
 hl.on("hyprland.start", function ()
-    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/wallpaper-green")
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/custom-notch")
-    hl.exec_cmd("quickshell -p " .. os.getenv("HOME") .. "/.config/quickshell/wallpaper-switcher")
-    hl.exec_cmd("quickshell -p " .. os.getenv("HOME") .. "/.config/quickshell/app-switcher")
-    hl.exec_cmd("quickshell -p " .. os.getenv("HOME") .. "/.config/quickshell/MusicSparks")
-    hl.exec_cmd("quickshell -p " .. os.getenv("HOME") .. "/.config/quickshell/CalendarNotch")
-    hl.exec_cmd("quickshell -p " .. os.getenv("HOME") .. "/.config/quickshell/PowerNotch")
     hl.exec_cmd("hypridle")
 end)

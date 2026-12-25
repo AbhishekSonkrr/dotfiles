@@ -69,6 +69,28 @@ if is_dark_frost_mode() then
         match   = { class = "^org\\.kde\\.dolphin$" },
         opacity = "0.72 0.66",
     })
+
+    -- Keep video/media apps and fullscreen windows opaque so media doesn't wash out
+    hl.window_rule({
+        name    = "opaque-media-apps",
+        match   = { class = "^(mpv|vlc|com\\.obsproject\\.Studio)$" },
+        opacity = "1.0 1.0",
+    })
+
+    hl.window_rule({
+        name    = "opaque-fullscreen",
+        match   = { fullscreen = true },
+        opacity = "1.0 1.0",
+    })
+
+    -- Enable Hyprland frosted blur on all Quickshell notches & switchers
+    _G.quickshellGlassRule = hl.layer_rule({
+        name         = "quickshell-dark-frost-glass",
+        match        = { namespace = "^(quickshell:(custom-notch|power-notch|app-switcher|wallpaper-switcher|shortcuts-notch)|calendar-notch)$" },
+        blur         = true,
+        ignore_alpha = 0.2,
+        xray         = false,
+    })
 end
 
 -- Fill corners completely in fullscreen while keeping frosted glass active

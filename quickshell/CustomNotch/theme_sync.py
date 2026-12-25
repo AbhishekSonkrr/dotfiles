@@ -373,7 +373,7 @@ def update_kdeglobals_from_scheme(scheme_path: pathlib.Path, look_and_feel: str,
     if use_miracode:
         scheme_txt = re.sub(
             r"(\[General\]\n)",
-            r"\g<1>font=Miracode,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nfixed=Miracode,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n",
+            r"\g<1>font=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nfixed=Noto Sans Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n",
             scheme_txt,
             count=1,
         )
@@ -896,11 +896,11 @@ def apply_neobrutalism_light(pal: dict) -> None:
     set_gtk_color_scheme(False)
     set_fontconfig_miracode(True)
 
-    # 3. Dolphin QSS (Neobrutalism Light: 2px solid #000 borders, 0px radius, Miracode font)
+    # 3. Dolphin QSS (Neobrutalism Light: 2px solid #000 borders, 0px radius, Noto Sans font)
     qss_file = HOME / ".config/dolphin-frost.qss"
     qss_file.write_text(
         "/* Neobrutalism (Light) pane styling inside Dolphin (wallpaper-synced) */\n"
-        f"QMainWindow, QDialog, QWidget {{\n    background-color: {bg_hex};\n    color: {fg_hex};\n    font-family: \"Miracode\";\n}}\n\n"
+        f"QMainWindow, QDialog, QWidget {{\n    background-color: {bg_hex};\n    color: {fg_hex};\n    font-family: \"Noto Sans\";\n}}\n\n"
         f"QMainWindow::separator {{\n    background: {bg_hex};\n    width: 6px;\n    height: 6px;\n}}\n\n"
         f"QSplitter::handle {{\n    background: {bg_hex};\n    width: 6px;\n    height: 6px;\n}}\n\n"
         f"QDockWidget {{\n    background-color: {bg_hex};\n    color: {fg_hex};\n    border: none;\n"

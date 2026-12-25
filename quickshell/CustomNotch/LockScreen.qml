@@ -19,7 +19,7 @@ Scope {
     readonly property color accentColor: state.accentColor
     readonly property color bgColor: isNeoLight
         ? Qt.rgba(state.bgTintR, state.bgTintG, state.bgTintB, 0.94)
-        : Qt.rgba(0.03, 0.04, 0.05, 0.88)
+        : Qt.rgba(0.03, 0.04, 0.05, 0.74)
     readonly property color textPrimary: isNeoLight ? state.fgColor : "#eef5f0"
     readonly property color textMuted: isNeoLight ? state.fgMutedColor : "#8ea096"
     readonly property string uiFont: isNeoLight ? "Miracode" : "DejaVu Sans"

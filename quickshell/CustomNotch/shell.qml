@@ -16,4 +16,12 @@ ShellRoot {
     LockScreen {
         state: notchState
     }
+
+    WallpaperModule {}
+    PowerNotchModule {}
+    CalendarNotchModule {}
+    WallpaperSwitcherModule {}
+    AppSwitcherModule {}
+    MusicSparksModule {}
+    ShortcutsNotchModule {}
 }

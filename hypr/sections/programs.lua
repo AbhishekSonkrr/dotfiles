@@ -6,5 +6,5 @@
 return {
     terminal    = "kitty",
     fileManager = "dolphin -stylesheet " .. os.getenv("HOME") .. "/.config/dolphin-frost.qss",
-    menu        = "qs --config CustomNotch ipc call customNotch launcher",
+    menu        = os.getenv("HOME") .. "/.local/bin/cn-ipc customNotch launcher",
 }

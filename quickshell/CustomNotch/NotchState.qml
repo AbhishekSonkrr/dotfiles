@@ -15,7 +15,6 @@ QtObject {
 
     // Persisted user preferences
     property string fullscreenMode: "reveal" // "reveal" | "hide" | "visible"
-    property bool frostedGlass: true
     property bool showPowerUsage: true
     property string themeMode: "dark-frost" // "dark-frost" | "neobrutalism-light"
     readonly property bool isNeoLight: themeMode === "neobrutalism-light"
@@ -32,7 +31,7 @@ QtObject {
         onTriggered: state.now = new Date()
     }
 
-    // Active tab inside expanded notch: "home" | "apps" | "wifi" | "bt" | "notifs" | "settings"
+    // Active tab inside expanded notch: "home" | "apps" | "network" | "notifs" | "settings"
     property string activeTab: "home"
 
     // App Launcher (DesktopEntries)
@@ -994,15 +993,24 @@ QtObject {
         }
     }
 
+    readonly property bool wifiScanning: wifiRescanProc.running
+
+    property Process wifiRescanProc: Process {
+        command: ["nmcli", "device", "wifi", "rescan"]
+        onExited: {
+            state.refreshWifi();
+            state.wifiRefreshDelay.restart();
+        }
+    }
+
     function refreshWifi() {
         if (!wifiRadioProc.running) wifiRadioProc.running = true;
         if (!wifiListProc.running) wifiListProc.running = true;
     }
 
     function rescanWifi() {
-        Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"]);
-        refreshWifi();
-        wifiRefreshDelay.restart();
+        if (!state.wifiEnabled || wifiRescanProc.running) return;
+        wifiRescanProc.running = true;
     }
 
     function toggleWifi() {
@@ -1163,7 +1171,6 @@ QtObject {
                 const d = JSON.parse(text());
                 if (d.fullscreenMode === "reveal" || d.fullscreenMode === "hide" || d.fullscreenMode === "visible")
                     state.fullscreenMode = d.fullscreenMode;
-                state.frostedGlass = d.frostedGlass === true;
                 if (typeof d.showPowerUsage === "boolean")
                     state.showPowerUsage = d.showPowerUsage;
                 if (typeof d.autoWallpaper === "boolean")
@@ -1194,7 +1201,6 @@ QtObject {
         if (!settingsLoaded) return;
         settingsFile.setText(JSON.stringify({
             fullscreenMode: fullscreenMode,
-            frostedGlass: frostedGlass,
             showPowerUsage: showPowerUsage,
             autoWallpaper: autoWallpaper,
             autoWallpaperMinutes: autoWallpaperMinutes,
@@ -1209,11 +1215,6 @@ QtObject {
 
     function setFullscreenMode(mode) {
         fullscreenMode = mode;
-        saveSettings();
-    }
-
-    function setFrostedGlass(enabled) {
-        frostedGlass = enabled;
         saveSettings();
     }
 

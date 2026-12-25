@@ -59,8 +59,10 @@ hl.config({
         rounding_power = 2,
 
         -- Opaque paper for Neobrutalism, frosted glass for Dark Frost
-        active_opacity   = is_neo and 1.0 or 0.88,
-        inactive_opacity = is_neo and 1.0 or 0.82,
+        active_opacity   = is_neo and 1.0 or 0.82,
+        inactive_opacity = is_neo and 1.0 or 0.74,
+        dim_inactive     = not is_neo,
+        dim_strength     = 0.08,
 
         shadow = is_neo_light and {
             enabled      = true,
@@ -77,11 +79,17 @@ hl.config({
         },
 
         blur = {
-            enabled           = not is_neo,
-            size              = 6,
-            passes            = 3,
-            vibrancy          = 0.28,
-            popups            = true,
+            enabled            = not is_neo,
+            size               = 10,
+            passes             = 4,
+            noise              = 0.025,
+            contrast           = 0.95,
+            brightness         = 0.88,
+            vibrancy           = 0.35,
+            vibrancy_darkness  = 0.2,
+            new_optimizations  = true,
+            ignore_opacity     = true,
+            popups             = true,
             popups_ignorealpha = 0.2,
         },
     },

@@ -4,30 +4,32 @@
 
 local programs = require("sections.programs")
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+local cnIpc = os.getenv("HOME") .. "/.local/bin/cn-ipc"
 
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(programs.terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + M", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.fileManager))
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("qs -c CustomNotch ipc call customNotch lock || pidof hyprlock || hyprlock"))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd(cnIpc .. " customNotch lock || pidof hyprlock || hyprlock"))
 hl.bind("Print",                   hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot full"))
 hl.bind(mainMod .. " + Print",     hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot area"))
 hl.bind(mainMod .. " + F11",       hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot full"))
 hl.bind(mainMod .. " + CTRL + S",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/screenshot area"))
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs --config CustomNotch ipc call customNotch clipboard"))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(cnIpc .. " customNotch clipboard"))
+hl.bind(mainMod .. " + period",    hl.dsp.exec_cmd(cnIpc .. " customNotch emoji"))
 hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd(programs.menu))
 hl.bind(mainMod .. " + Super_L",   hl.dsp.exec_cmd(programs.menu), { release = true })
-hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("qs --config CustomNotch ipc call customNotch toggle"))
-hl.bind(mainMod .. " + K",         hl.dsp.exec_cmd("qs --config CustomNotch ipc call customNotch calendar"))
-hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/quickshell/wallpaper-switcher ipc call wallpaperSwitcher toggle"))
-hl.bind(mainMod .. " + Tab",       hl.dsp.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/quickshell/app-switcher ipc call appSwitcher toggle"))
-hl.bind("Alt + Tab",               hl.dsp.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/quickshell/app-switcher ipc call appSwitcher toggle"))
-hl.bind(mainMod .. " + X",         hl.dsp.exec_cmd("qs --config CustomNotch ipc call customNotch power"))
-hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("qs --config CustomNotch ipc call customNotch batterySaver"))
+hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(cnIpc .. " customNotch toggle"))
+hl.bind(mainMod .. " + K",         hl.dsp.exec_cmd(cnIpc .. " customNotch calendar"))
+hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd(cnIpc .. " wallpaperSwitcher toggle"))
+hl.bind(mainMod .. " + Tab",       hl.dsp.exec_cmd(cnIpc .. " appSwitcher toggle"))
+hl.bind("Alt + Tab",               hl.dsp.exec_cmd(cnIpc .. " appSwitcher toggle"))
+hl.bind(mainMod .. " + X",         hl.dsp.exec_cmd(cnIpc .. " powerNotch toggle"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(cnIpc .. " powerNotch batterySaver"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
@@ -57,7 +59,7 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:mag
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd('sh -c "hyprctl getoption decoration:blur:enabled -j | grep -q \'\\"int\\": 1\' && hyprctl keyword decoration:blur:enabled false || hyprctl keyword decoration:blur:enabled true"'))
 
 -- Show keybindings cheatsheet notch
-hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd("qs -p " .. os.getenv("HOME") .. "/.config/quickshell/ShortcutsNotch ipc call shortcutsNotch toggle"))
+hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd(cnIpc .. " shortcutsNotch toggle"))
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
